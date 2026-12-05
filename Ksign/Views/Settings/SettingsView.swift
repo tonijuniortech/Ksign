@@ -7,10 +7,12 @@
 
 import SwiftUI
 import NimbleViews
+import NimbleExtensions
 
 // MARK: - View
 struct SettingsView: View {
     @AppStorage("feather.selectedCert") private var _storedSelectedCert: Int = 0
+    @AppStorage(AppLanguage.storageKey) private var _appLanguageRaw: String = AppLanguage.ptBR.rawValue
     @FetchRequest(
         entity: CertificatePair.entity(),
         sortDescriptors: [NSSortDescriptor(keyPath: \CertificatePair.date, ascending: false)],
@@ -41,6 +43,19 @@ struct SettingsView: View {
 					NavigationLink(destination: AppearanceView()) {
                         Label(.localized("Appearance"), systemImage: "paintbrush")
                     }
+					Picker(selection: Binding(
+						get: { AppLanguage(rawValue: _appLanguageRaw) ?? .ptBR },
+						set: { newValue in
+							AppLanguage.apply(newValue)
+							_appLanguageRaw = newValue.rawValue
+						}
+					)) {
+						ForEach(AppLanguage.allCases) { language in
+							Text(language.displayName).tag(language)
+						}
+					} label: {
+						Label(.localized("Language"), systemImage: "globe")
+					}
 				}
                 
                 NBSection(.localized("Certificates")) {
@@ -85,7 +100,7 @@ struct SettingsView: View {
                         Label(.localized("Reset"), systemImage: "trash")
                     }
                 } footer: {
-                    Text("Reset the applications sources, certificates, apps, and general contents.")
+                    Text(.localized("Reset the applications sources, certificates, apps, and general contents."))
                 }
 
             }

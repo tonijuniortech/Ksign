@@ -9,16 +9,26 @@ import SwiftUI
 import Nuke
 import OSLog
 import IDeviceSwift
+import NimbleExtensions
 
 @main
 struct FeatherApp: App {
 	@UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+	@AppStorage(AppLanguage.storageKey) private var _appLanguageRaw: String = AppLanguage.ptBR.rawValue
 	let heartbeat = HeartbeatManager.shared
 	@StateObject var downloadManager = DownloadManager.shared
 	@StateObject var accentColorManager = AccentColorManager.shared
     @StateObject var extractManager = ExtractManager.shared
 	@StateObject var logsManager = LogsManager.shared
 	let storage = Storage.shared
+
+	init() {
+		AppLanguage.enforceDefaultAtStartup()
+	}
+
+	private var _activeLanguage: AppLanguage {
+		AppLanguage(rawValue: _appLanguageRaw) ?? .ptBR
+	}
 
 	var body: some Scene {
 		WindowGroup {
@@ -32,6 +42,8 @@ struct FeatherApp: App {
 					.onOpenURL(perform: _handleURL)
 					.transition(.move(edge: .top).combined(with: .opacity))
 			}
+			.environment(\.locale, _activeLanguage.locale)
+			.id(_activeLanguage.rawValue)
 			.animation(.smooth, value: downloadManager.manualDownloads.description)
             .animation(.smooth, value: extractManager.extractItems.description)
 			.onReceive(accentColorManager.objectWillChange) { _ in
@@ -81,6 +93,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        AppLanguage.enforceDefaultAtStartup()
         
         _createPipeline()
         _createSourcesDirectory()

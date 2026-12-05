@@ -17,12 +17,9 @@ clean:
 deps:
 	rm -rf deps || true
 	mkdir -p deps
-	curl -L -o deps/server.crt https://backloop.dev/backloop.dev-cert.crt || true
-	curl -L -o deps/server.key1 https://backloop.dev/backloop.dev-key.part1.pem || true
-	curl -L -o deps/server.key2 https://backloop.dev/backloop.dev-key.part2.pem || true
-	cat deps/server.key1 deps/server.key2 > deps/server.pem 2>/dev/null || true
-	rm -f deps/server.key1 deps/server.key2
-	echo "*.backloop.dev" > deps/commonName.txt
+	curl -fsSL https://backloop.dev/pack.json -o deps/pack.json
+	python3 -c 'import json; d=json.load(open("deps/pack.json")); open("deps/server.crt","w").write(d["cert"]); open("deps/server.pem","w").write(d["key1"]+d["key2"]); open("deps/commonName.txt","w").write(d["info"]["domains"]["commonName"]+"\n")'
+	rm -f deps/pack.json
 
 $(SCHEMES): deps
 	xcodebuild \

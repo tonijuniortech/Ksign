@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Build Ksign Custom v1.6
+    name: Build Ksign Custom v1.6.1 (pt-BR / en)
     runs-on: macos-26
 
     steps:
@@ -27,16 +27,27 @@ jobs:
           make
           ls -lh packages/Ksign.ipa
 
-      - name: Verify IPA Structure
+      - name: Verify IPA Structure, Localizations and SSL Certs
         run: |
-          unzip -t packages/Ksign.ipa
+          set -e
+          unzip -tq packages/Ksign.ipa
           PLIST=$(unzip -Z1 packages/Ksign.ipa | grep -E '^Payload/[^/]+\.app/Info\.plist$' | head -n 1)
-          unzip -p packages/Ksign.ipa "$PLIST" | plutil -p - | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleName'
-          unzip -Z1 packages/Ksign.ipa | grep -E 'server\.crt|server\.pem|commonName\.txt'
+          unzip -p packages/Ksign.ipa "$PLIST" | plutil -p - | grep -A 4 -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|CFBundleDevelopmentRegion|CFBundleLocalizations'
+          echo "=== LPROJ DIRECTORIES IN APP ==="
+          LPROJS=$(unzip -Z1 packages/Ksign.ipa | grep -E '^Payload/Ksign\.app/[^/]+\.lproj/$' | sort)
+          echo "$LPROJS"
+          BAD_LPROJS=$(echo "$LPROJS" | grep -vE '^Payload/Ksign\.app/(pt-BR|en)\.lproj/$' || true)
+          if [ -n "$BAD_LPROJS" ]; then
+            echo "ERROR: Unexpected languages found: $BAD_LPROJS"
+            exit 1
+          fi
+          echo "=== VERIFY PEM CERTS ==="
+          unzip -p packages/Ksign.ipa Payload/Ksign.app/server.crt | openssl x509 -noout -subject -dates
+          unzip -p packages/Ksign.ipa Payload/Ksign.app/server.pem | openssl pkey -check -noout
 
       - name: Upload Ksign.ipa Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ksign-custom-v1.6
+          name: Ksign-custom-v1.6.1-ptBR
           path: packages/Ksign.ipa
           if-no-files-found: error
