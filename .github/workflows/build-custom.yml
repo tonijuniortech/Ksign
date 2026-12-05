@@ -1,0 +1,42 @@
+name: Build Custom Ksign IPA
+
+on:
+  push:
+    branches: [ "custom-v1.6" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Ksign Custom v1.6
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Verify Xcode and Environment
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Build IPA
+        run: |
+          make
+          ls -lh packages/Ksign.ipa
+
+      - name: Verify IPA Structure
+        run: |
+          unzip -t packages/Ksign.ipa
+          PLIST=$(unzip -Z1 packages/Ksign.ipa | grep -E '^Payload/[^/]+\.app/Info\.plist$' | head -n 1)
+          unzip -p packages/Ksign.ipa "$PLIST" | plutil -p - | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleName'
+          unzip -Z1 packages/Ksign.ipa | grep -E 'server\.crt|server\.pem|commonName\.txt'
+
+      - name: Upload Ksign.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ksign-custom-v1.6
+          path: packages/Ksign.ipa
+          if-no-files-found: error
